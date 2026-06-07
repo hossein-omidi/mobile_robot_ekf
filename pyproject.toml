@@ -16,7 +16,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=7.4"]
+dev = ["pytest>=7.4", "sympy>=1.12"]
 
 [project.scripts]
 mre-run = "mobile_robot_ekf.experiment.run:main"
