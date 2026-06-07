@@ -71,6 +71,9 @@ class ExperimentConfig:
     controller: ControllerParams = field(default_factory=ControllerParams)
     ekf: EKFParams = field(default_factory=EKFParams)
 
+    # Filter in the loop: "ekf" or "ukf" (FilterPy). Ignored when use_filter=False.
+    filter_mode: str = "ekf"
+
     # Output directory base; results are written to ``<output_root>/<name>``.
     output_root: str = "results"
 
@@ -79,13 +82,17 @@ class ExperimentConfig:
         # modules deterministically from the master seed:
         #   simulator disturbances  -> seed
         #   sensor measurement/input noise -> seed + 1
-        # EKF and controller are deterministic given their inputs.
+        # FilterPy filters are deterministic given their inputs.
         self.simulator.dt = self.dt
         self.simulator.seed = self.seed
         self.sensors.seed = self.seed + 1
         # Align command saturation between controller and plant.
         self.controller.v_max = self.simulator.v_max
         self.controller.omega_max = self.simulator.omega_max
+        mode = str(self.filter_mode).lower()
+        if mode not in ("ekf", "ukf"):
+            raise ValueError(f"filter_mode must be 'ekf' or 'ukf', got '{self.filter_mode}'")
+        self.filter_mode = mode
 
     def with_seed(self, seed: int) -> ExperimentConfig:
         """Return a deep copy with a new master seed (re-runs __post_init__)."""

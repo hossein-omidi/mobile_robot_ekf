@@ -63,6 +63,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     p.add_argument("--no-plots", action="store_true", help="Skip figure generation.")
     p.add_argument(
+        "--filter-mode",
+        type=str,
+        choices=["ekf", "ukf"],
+        default=None,
+        help="FilterPy estimator in the loop: ekf (default) or ukf.",
+    )
+    p.add_argument(
         "--mc-trials",
         type=int,
         default=30,
@@ -96,6 +103,9 @@ def _resolve_config(args: argparse.Namespace) -> ExperimentConfig:
         if cfg.simulator.sigma_tau_dist == 0.0:
             cfg.simulator.sigma_tau_dist = 0.05
 
+    if args.filter_mode is not None:
+        cfg.filter_mode = args.filter_mode
+
     # Re-run synchronisation now that overrides are applied.
     cfg.__post_init__()
     return cfg
@@ -105,6 +115,7 @@ def _print_summary(cfg: ExperimentConfig, metrics) -> None:
     md = metrics.to_dict()
     print(f"\n=== Experiment '{cfg.name}' ({cfg.scenario.name}) ===")
     print(f"  steps={cfg.n_steps}, dt={cfg.dt}, duration={cfg.duration}s")
+    print(f"  filter_mode={md.get('filter_mode', cfg.filter_mode)} (FilterPy)")
     print("  -- denoising (RMSE vs truth) --")
     for key in ("position", "psi", "total"):
         m = md["measurement_rmse"][key]

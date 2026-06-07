@@ -2,11 +2,12 @@
 
 A research-quality, modular Python project that simulates a planar
 **differential-drive mobile robot** and **denoises** its global-frame state with
-a single **Extended Kalman Filter (EKF)**, then closes a **trajectory-tracking
-control loop** around either the EKF estimate or the raw noisy measurement so
-the two cases can be compared fairly.
+**FilterPy** ([EKF](https://filterpy.readthedocs.io/en/latest/kalman/ExtendedKalmanFilter.html) or
+[UKF](https://filterpy.readthedocs.io/en/latest/kalman/UnscentedKalmanFilter.html)),
+then closes a **trajectory-tracking control loop** around either the filtered
+estimate or the raw noisy measurement so the two cases can be compared fairly.
 
-The EKF is used **only as a denoiser** of noisy global-state measurements:
+The state filter is used **only as a denoiser** of noisy global-state measurements:
 
 - it does **not** use wheel-encoder measurements in the update,
 - it does **not** use the differential-drive model in its process model.
@@ -18,7 +19,26 @@ Sensor noise is applied separately in `simulation/sensors.py`.
 
 ---
 
-## EKF formulation
+## State estimation (FilterPy)
+
+The analytic process / measurement models live in `estimation/process_model.py`.
+The Kalman recursion is delegated to **FilterPy 1.4.4** via
+`estimation/state_filter.py`, which exposes a uniform interface:
+
+```python
+filt = create_state_filter("ekf", dt)   # or "ukf"
+filt.initialize(x0, P0)
+x_hat = filt.step(u, z, Q, R)
+```
+
+Choose the estimator at run time:
+
+```bash
+python -m mobile_robot_ekf.experiment.run --config ekf_demo --filter-mode ekf
+python -m mobile_robot_ekf.experiment.run --config ekf_demo --filter-mode ukf
+```
+
+### Model (unchanged)
 
 State (global frame):
 
@@ -51,10 +71,9 @@ V_next   = V + dt A_Y
 psi_next = wrap(psi + dt r)
 ```
 
-The implementation uses the **Joseph-form** covariance update, a **stable linear
-solve** for the Kalman gain (no explicit inverse), wraps yaw after predict/update,
-and re-symmetrizes `P`. Default tuning follows the reference paper, adapted to
-the 5-state model: `Q = 0.005 * I_5`, `P0 = 0.1 * diag(0.1,...,0.1) = 0.01 * I_5`.
+FilterPy's EKF update uses the Joseph-form covariance update; yaw is wrapped in
+innovations and after each step. Default tuning: `Q = 0.005 * I_5`,
+`P0 = 0.01 * I_5`.
 
 ---
 
@@ -82,7 +101,7 @@ Noisy measurements are generated only in ``sensors.py``.
 ```
 src/mobile_robot_ekf/
   utils/        wrap_to_pi, validation helpers
-  estimation/   process_model.py (f, Jacobian, h, H) + extended_kalman_filter.py
+  estimation/   process_model.py (f, Jacobian, h) + state_filter.py (FilterPy EKF/UKF)
   simulation/   diff_drive_simulator.py (RK4 wheel-dynamics plant) + sensors.py
   planning/     setpoints.py (line/circle/eight refs) + trajectory_commands.py
   control/      controller.py (Kanayama trajectory tracking)
@@ -105,6 +124,7 @@ python -m venv .venv
 # macOS/Linux:         source .venv/bin/activate
 
 pip install -r requirements.txt
+# includes filterpy==1.4.4
 # optional editable install (enables the `mre-run` command):
 pip install -e .
 ```

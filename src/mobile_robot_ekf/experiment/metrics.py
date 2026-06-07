@@ -75,6 +75,7 @@ class ExperimentMetrics:
     # Closed-loop tracking position RMSE for each feedback mode.
     tracking_rmse_with_ekf: float = 0.0
     tracking_rmse_without_ekf: float = 0.0
+    filter_mode: str = "ekf"
 
     def improvement_ratio(self) -> float:
         """How much EKF feedback reduces tracking RMSE (>1 means improvement)."""
@@ -89,4 +90,5 @@ class ExperimentMetrics:
             "tracking_rmse_with_ekf": self.tracking_rmse_with_ekf,
             "tracking_rmse_without_ekf": self.tracking_rmse_without_ekf,
             "tracking_improvement_ratio": self.improvement_ratio(),
+            "filter_mode": self.filter_mode,
         }

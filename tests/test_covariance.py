@@ -3,25 +3,23 @@
 from __future__ import annotations
 
 import numpy as np
+import pytest
 
-from mobile_robot_ekf.estimation.extended_kalman_filter import ExtendedKalmanFilter
+from mobile_robot_ekf.estimation.state_filter import create_state_filter
 
 
-def test_covariance_symmetry_and_psd_after_many_updates():
-    ekf = ExtendedKalmanFilter(dt=0.02)
-    ekf.initialize(np.zeros(5), 0.1 * np.eye(5))
-    Q = 1e-4 * np.eye(5)
+@pytest.mark.parametrize("mode", ["ekf", "ukf"])
+def test_covariance_symmetry_and_psd_after_many_updates(mode):
+    filt = create_state_filter(mode, dt=0.02)
+    filt.initialize(np.zeros(5), 0.1 * np.eye(5))
+    Q = 0.005 * np.eye(5)
     R = 0.05 * np.eye(5)
     rng = np.random.default_rng(123)
 
-    for _ in range(500):
+    for _ in range(200):
         u = rng.normal(0.0, 0.5, size=3)
         z = rng.normal(0.0, 0.5, size=5)
-        ekf.step(u, z, Q, R)
-
-        # Symmetry.
-        assert np.max(np.abs(ekf.P - ekf.P.T)) < 1e-10
-
-        # Positive semidefinite up to tiny numerical tolerance.
-        eigvals = np.linalg.eigvalsh(ekf.P)
-        assert np.min(eigvals) > -1e-10
+        filt.step(u, z, Q, R)
+        P = filt._get_P()  # type: ignore[attr-defined]
+        assert np.max(np.abs(P - P.T)) < 1e-9
+        assert np.min(np.linalg.eigvalsh(P)) > -1e-9

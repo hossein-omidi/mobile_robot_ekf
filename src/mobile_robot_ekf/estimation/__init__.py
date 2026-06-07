@@ -1,4 +1,4 @@
-"""Single Extended Kalman Filter used purely as a global-state denoiser."""
+"""State estimation via FilterPy (EKF / UKF) and analytic process models."""
 
 from __future__ import annotations
 
@@ -8,12 +8,11 @@ from .process_model import (
     MEAS_DIM,
     process_f,
     process_jacobian,
+    process_noise_covariance,
     measurement_h,
     measurement_jacobian,
-    input_noise_jacobian,
-    process_noise_covariance,
 )
-from .extended_kalman_filter import ExtendedKalmanFilter
+from .state_filter import FilterMode, FilterPyStateFilter, create_state_filter
 
 __all__ = [
     "STATE_DIM",
@@ -21,9 +20,10 @@ __all__ = [
     "MEAS_DIM",
     "process_f",
     "process_jacobian",
+    "process_noise_covariance",
     "measurement_h",
     "measurement_jacobian",
-    "input_noise_jacobian",
-    "process_noise_covariance",
-    "ExtendedKalmanFilter",
+    "FilterMode",
+    "FilterPyStateFilter",
+    "create_state_filter",
 ]
